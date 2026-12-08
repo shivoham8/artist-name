@@ -1,84 +1,98 @@
+// Next.js 16 Cache Components: cache stable copyright year for prerendering
+// Source: https://nextjs.org/docs/messages/blocking-prerender-current-time
+import { cacheLife } from "next/cache";
+import { ArrowUpRight } from "lucide-react";
+import type { SocialLink } from "@/types/artist";
+
 interface FooterProps {
   artistName?: string;
   labelName?: string;
   bookingEmail?: string;
+  socials?: SocialLink[];
 }
 
-const SECTION_LINKS = [
-  { label: "Music", href: "#music" },
-  { label: "Shows", href: "#shows" },
-  { label: "Upcoming Drops", href: "#drops" },
-  { label: "History", href: "#history" },
-] as const;
+async function getCurrentYear(): Promise<number> {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
 
-export function Footer({
-  artistName = "ARTIST NAME",
-  labelName = "INDEPENDENT / LABEL PLACEHOLDER",
-  bookingEmail = "booking@artist.example",
+export async function Footer({
+  artistName = "RayoNix",
+  labelName,
+  bookingEmail,
+  socials = [],
 }: FooterProps) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = await getCurrentYear();
 
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          {/* Artist mark + label stamp */}
-          <div className="md:col-span-6">
-            <p className="font-display text-4xl tracking-wider text-ink uppercase sm:text-5xl">
-              {artistName}
+      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 gap-8 border-b border-border pb-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <p className="font-gothic text-2xl text-crimson">
+              Northside Mafia Ent.
             </p>
-            <p className="mt-3 font-mono text-xs tracking-[0.2em] text-muted uppercase">
-              {labelName}
-            </p>
+            <p className="mt-2 text-sm text-muted">{labelName ?? artistName}</p>
           </div>
 
-          {/* Section navigation */}
-          <div className="md:col-span-3">
-            <h2 className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
-              Sections
-            </h2>
-            <ul className="mt-4 space-y-1">
-              {SECTION_LINKS.map((link) => (
-                <li key={link.href}>
+          <div className="md:col-span-4">
+            <p className="font-display text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+              Bookings &amp; Management
+            </p>
+            {bookingEmail && (
+              <a
+                href={`mailto:${bookingEmail}`}
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-ink underline decoration-crimson underline-offset-4 transition-[color] duration-150 ease-out hover:text-crimson"
+              >
+                {bookingEmail}
+              </a>
+            )}
+          </div>
+
+          <div className="md:col-span-3 md:text-right">
+            <p className="font-display text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+              Platforms
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 md:justify-end">
+              {socials.map((social) => (
+                <li key={social.label}>
                   <a
-                    href={link.href}
-                    className="inline-flex min-h-11 items-center font-sans text-sm text-ink transition-[color] duration-150 ease-out hover:text-muted"
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 font-display text-sm font-semibold tracking-wider text-muted uppercase transition-[color] duration-150 ease-out hover:text-ink"
                   >
-                    {link.label}
+                    <span>{social.label}</span>
+                    <ArrowUpRight
+                      className="size-3.5 text-crimson"
+                      aria-hidden="true"
+                    />
                   </a>
                 </li>
               ))}
             </ul>
           </div>
-
-          {/* Bookings & socials placeholder slot */}
-          <div className="md:col-span-3">
-            <h2 className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
-              Bookings &amp; Press
-            </h2>
-            <p className="mt-4">
-              <a
-                href={`mailto:${bookingEmail}`}
-                className="inline-flex min-h-11 items-center font-mono text-xs tracking-wider text-ink underline decoration-border-strong underline-offset-4 transition-[text-decoration-color,color] duration-150 ease-out hover:decoration-ink"
-              >
-                {bookingEmail}
-              </a>
-            </p>
-            <p className="mt-2 font-mono text-xs tracking-[0.15em] text-muted uppercase">
-              Social channels wired in Slice 5
-            </p>
-          </div>
         </div>
 
-        {/* Bottom hairline copyright row */}
-        <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 font-mono text-xs tracking-[0.16em] text-muted uppercase sm:flex-row sm:items-center sm:justify-between">
+        {/* Monumental back-cover wordmark */}
+        <div className="py-8">
+          <p
+            aria-hidden="true"
+            className="select-none font-display text-[clamp(3.75rem,15vw,12rem)] leading-[0.82] font-extrabold tracking-[-0.02em] text-ink/90 uppercase"
+          >
+            {artistName}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            &copy; <span className="tabular-nums">{currentYear}</span> {artistName}. All
-            rights reserved.
+            &copy; <span className="tabular-nums">{currentYear}</span>{" "}
+            {artistName} &middot; Northside Mafia Ent.
           </p>
           <a
             href="#top"
-            className="inline-flex min-h-11 items-center self-start text-ink transition-[color] duration-150 ease-out hover:text-muted sm:self-auto"
+            className="inline-flex min-h-11 items-center self-start font-display text-sm font-semibold tracking-wider text-ink uppercase transition-[color] duration-150 ease-out hover:text-crimson sm:self-auto"
           >
             Back to top &uarr;
           </a>

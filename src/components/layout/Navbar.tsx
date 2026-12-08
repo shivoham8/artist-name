@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 
 interface NavbarProps {
   artistName?: string;
+  streamUrl?: string;
 }
 
 const NAV_ITEMS = [
-  { label: "Music", href: "#music" },
-  { label: "Shows", href: "#shows" },
-  { label: "Drops", href: "#drops" },
-  { label: "History", href: "#history" },
+  { label: "Releases", href: "#music" },
+  { label: "Next Show", href: "#shows" },
+  { label: "Story", href: "#history" },
 ] as const;
 
-export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
+export function Navbar({
+  artistName = "RayoNix",
+  streamUrl = "https://open.spotify.com/artist/1YO6eDnuKXytmtDVIrQ5Ux",
+}: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -31,31 +34,39 @@ export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-canvas">
-      {/* Keyboard skip link: hidden until first Tab press */}
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-canvas/95 backdrop-blur-sm">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:border focus:border-ink focus:bg-ink focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:tracking-widest focus:text-canvas focus:uppercase"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:bg-crimson focus:px-4 focus:py-2 focus:font-display focus:text-sm focus:font-bold focus:tracking-wider focus:text-ink focus:uppercase"
       >
         Skip to content
       </a>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         <a
           href="#top"
-          className="inline-flex min-h-11 items-center font-display text-2xl tracking-wider text-ink uppercase transition-[opacity] duration-150 ease-out hover:opacity-80"
+          className="inline-flex min-h-11 items-center gap-3 transition-[opacity] duration-150 ease-out hover:opacity-80"
         >
-          {artistName}
+          <span className="font-display text-2xl font-extrabold tracking-tight text-ink uppercase">
+            {artistName}
+          </span>
+          <span
+            aria-hidden="true"
+            className="hidden h-4 w-px bg-border-strong sm:inline-block"
+          />
+          <span className="hidden font-gothic text-lg text-crimson sm:inline-block">
+            Northside Mafia
+          </span>
         </a>
 
         {/* Desktop navigation */}
         <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
-          <ul className="flex items-center gap-8">
+          <ul className="flex items-center gap-7">
             {NAV_ITEMS.map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
-                  className="inline-flex min-h-11 items-center font-mono text-xs tracking-[0.2em] text-muted uppercase transition-[color] duration-150 ease-out hover:text-ink"
+                  className="inline-flex min-h-11 items-center font-display text-base font-semibold tracking-[0.12em] text-muted uppercase transition-[color] duration-150 ease-out hover:text-ink"
                 >
                   {item.label}
                 </a>
@@ -64,25 +75,26 @@ export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
           </ul>
 
           <a
-            href="#shows"
-            className="inline-flex min-h-11 items-center gap-2 border border-ink bg-ink px-5 font-mono text-xs font-medium tracking-[0.18em] text-canvas uppercase transition-[background-color,color,transform] duration-150 ease-out hover:bg-canvas hover:text-ink active:scale-[0.96]"
+            href={streamUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-tactical btn-tactical-primary min-h-10! pr-4 pl-5"
           >
-            <span
-              className="size-1.5 bg-accent"
-              aria-hidden="true"
-            />
-            Next Show
+            <span className="relative z-10 flex items-center gap-1.5 font-display text-sm font-bold tracking-[0.14em] uppercase">
+              <span>Stream</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </span>
           </a>
         </nav>
 
-        {/* Mobile menu toggle (44x44px minimum touch target) */}
+        {/* Mobile menu toggle (44x44px minimum hit target) */}
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav-drawer"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="inline-flex size-11 cursor-pointer items-center justify-center border border-border text-ink transition-[border-color,background-color,color,transform] duration-150 ease-out hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.96] md:hidden"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          className="inline-flex size-11 cursor-pointer items-center justify-center border border-border bg-surface text-ink transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-crimson active:scale-[0.96] md:hidden"
         >
           {menuOpen ? (
             <X className="size-5" aria-hidden="true" />
@@ -97,7 +109,7 @@ export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
         <nav
           id="mobile-nav-drawer"
           aria-label="Mobile"
-          className="border-t border-border bg-canvas px-4 py-4 md:hidden"
+          className="border-t border-border bg-canvas px-5 py-4 md:hidden"
         >
           <ul className="flex flex-col divide-y divide-border">
             {NAV_ITEMS.map((item) => (
@@ -105,11 +117,11 @@ export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
                 <a
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex min-h-12 items-center justify-between font-mono text-sm tracking-[0.2em] text-ink uppercase transition-[color] duration-150 ease-out hover:text-muted"
+                  className="flex min-h-12 items-center justify-between font-display text-2xl font-bold tracking-wide text-ink uppercase transition-[color] duration-150 ease-out hover:text-crimson"
                 >
                   <span>{item.label}</span>
-                  <span className="text-muted" aria-hidden="true">
-                    /
+                  <span className="text-sm text-muted" aria-hidden="true">
+                    &rarr;
                   </span>
                 </a>
               </li>
@@ -117,12 +129,16 @@ export function Navbar({ artistName = "ARTIST NAME" }: NavbarProps) {
           </ul>
 
           <a
-            href="#shows"
+            href={streamUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={() => setMenuOpen(false)}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 border border-ink bg-ink font-mono text-xs font-medium tracking-[0.2em] text-canvas uppercase transition-[background-color,color,transform] duration-150 ease-out hover:bg-canvas hover:text-ink active:scale-[0.96]"
+            className="btn-tactical btn-tactical-primary mt-4 w-full px-5"
           >
-            <span className="size-1.5 bg-accent" aria-hidden="true" />
-            Next Show
+            <span className="relative z-10 flex items-center gap-2 font-display text-base font-bold tracking-[0.14em] uppercase">
+              <span>Stream on Spotify</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </span>
           </a>
         </nav>
       )}
