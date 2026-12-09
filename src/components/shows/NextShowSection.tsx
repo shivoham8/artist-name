@@ -6,6 +6,7 @@ import {
   Calendar,
   Check,
   Copy,
+  Mail,
   MapPin,
   Mic2,
   X,
@@ -20,275 +21,235 @@ export function NextShowSection({
   artistName,
   bookingEmail = "fearlessrecords007@gmail.com",
 }: NextShowSectionProps) {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!modalOpen) return;
+    if (!isOpen) return;
 
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
+
     document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+    dialogRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setModalOpen(false);
+        setIsOpen(false);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      triggerRef.current?.focus();
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
     };
-  }, [modalOpen]);
+  }, [isOpen]);
 
-  async function handleCopyEmail() {
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(bookingEmail);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback if clipboard API is unavailable
-      window.location.href = `mailto:${bookingEmail}`;
+      // Clipboard API unavailable; mailto links remain active
     }
-  }
-
-  const showSubject = encodeURIComponent(
-    `[LIVE SHOW BOOKING] ${artistName} — Northside Mafia Ent.`,
-  );
-  const featureSubject = encodeURIComponent(
-    `[FEATURE / VERSE INQUIRY] ${artistName}`,
-  );
+  };
 
   return (
-    <section
-      id="shows"
-      className="border-b border-border bg-surface py-20 lg:py-24"
-    >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-        {/* Consistent section header */}
-        <div className="mb-10 flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end lg:mb-12">
-          <div>
-            <p className="font-display text-sm font-semibold tracking-[0.2em] text-crimson uppercase">
-              On The Road
+    <>
+      <section
+        id="shows"
+        className="border-b border-border bg-surface py-16 lg:py-24"
+      >
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col justify-between gap-3 border-b border-border pb-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-display text-sm font-bold tracking-[0.2em] text-crimson uppercase">
+                Live &amp; Bookings
+              </p>
+              <h2 className="mt-1 font-display text-4xl leading-none font-extrabold tracking-tight text-ink uppercase sm:text-5xl">
+                Next Show
+              </h2>
+            </div>
+
+            <p className="text-sm text-muted">
+              Click the card below for show bookings &amp; inquiries
             </p>
-            <h2 className="mt-1 font-display text-4xl leading-none font-extrabold tracking-tight text-ink uppercase sm:text-6xl">
-              Next Show
-            </h2>
           </div>
-          <p className="text-sm text-muted">
-            Select the show card for booking &amp; management options
-          </p>
-        </div>
 
-        {/* Clickable Next Show Ticket Stub Card */}
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => setModalOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={modalOpen}
-          className="group relative block w-full cursor-pointer border border-border bg-canvas text-left transition-[border-color,background-color,transform] duration-200 ease-out hover:border-crimson/70 hover:bg-surface-elevated active:scale-[0.99]"
-        >
-          {/* Left crimson blade accent */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-1 bg-crimson transition-[width] duration-200 ease-out group-hover:w-1.5"
-          />
-
-          <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-            {/* Left stub: Status & Date */}
-            <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-4">
-              <div className="inline-flex items-center gap-2.5 text-xs font-semibold tracking-[0.18em] text-crimson uppercase">
-                <span className="size-2 bg-crimson" aria-hidden="true" />
-                <span>Next Live Appearance</span>
+          {/* Clickable Next Show ticket-stub card */}
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="group mt-8 flex w-full cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-canvas p-6 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-crimson hover:bg-surface-elevated active:scale-[0.99] sm:p-8 lg:flex-row lg:items-center"
+          >
+            <div className="flex flex-col gap-3">
+              <div className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-crimson"
+                />
+                <span className="font-display text-xs font-bold tracking-[0.2em] text-crimson uppercase">
+                  Tour Dates &amp; Club Bookings Open
+                </span>
               </div>
 
-              <div className="mt-6">
-                <p className="font-display text-4xl leading-none font-extrabold tracking-tight text-ink uppercase sm:text-5xl">
-                  Date TBA
-                </p>
-                <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+              <h3 className="font-display text-3xl leading-tight font-extrabold tracking-tight text-ink uppercase sm:text-4xl">
+                {artistName} &middot; Live Stage Appearance
+              </h3>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-4 text-crimson" aria-hidden="true" />
+                  <span>Shimla &middot; Chandigarh &middot; Pan-India</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
                   <Calendar
                     className="size-4 text-crimson"
                     aria-hidden="true"
                   />
-                  <span>2026 Season · Confirming Venues</span>
-                </p>
+                  <span>Next public date announcing soon</span>
+                </span>
               </div>
             </div>
 
-            {/* Center stub: Territory & Billing */}
-            <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
-              <p className="font-gothic text-2xl text-muted">
-                Northside Mafia Ent.
-              </p>
-
-              <div className="mt-6">
-                <h3 className="font-display text-2xl font-bold tracking-tight text-ink uppercase sm:text-3xl">
-                  {artistName} &mdash; Live Set
-                </h3>
-                <p className="mt-2 flex items-center gap-2 text-sm text-muted">
-                  <MapPin className="size-4 text-crimson" aria-hidden="true" />
-                  <span>Shimla · Chandigarh · Delhi NCR &amp; Pan-India</span>
-                </p>
-              </div>
+            <div className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-border-strong bg-surface px-5 font-display text-sm font-bold tracking-[0.14em] text-ink uppercase transition-[background-color,border-color] duration-150 ease-out group-hover:border-crimson group-hover:bg-crimson lg:self-center">
+              <span>Booking Options</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </div>
+          </button>
+        </div>
+      </section>
 
-            {/* Right stub: Action cue */}
-            <div className="flex items-center justify-between bg-surface/60 p-6 transition-[background-color,color] duration-200 ease-out group-hover:bg-crimson sm:p-8 lg:col-span-3 lg:flex-col lg:items-start lg:justify-between">
-              <span className="text-xs font-semibold tracking-[0.18em] text-muted uppercase transition-[color] duration-200 group-hover:text-ink/80">
-                Promoters &amp; Fests
-              </span>
-
-              <span className="inline-flex items-center gap-2 font-display text-xl font-bold tracking-wide text-ink uppercase">
-                <span>Book This Date</span>
-                <ArrowUpRight
-                  className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  aria-hidden="true"
-                />
-              </span>
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Show Details & Booking Options Modal */}
-      {modalOpen && (
+      {/* Show & Booking Options Modal */}
+      {isOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="show-booking-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          aria-labelledby="booking-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-4 backdrop-blur-sm sm:p-6"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setModalOpen(false);
+              setIsOpen(false);
             }
           }}
         >
-          <div className="relative w-full max-w-xl border border-border-strong bg-surface p-6 shadow-[0_32px_90px_rgba(0,0,0,0.85)] sm:p-8">
-            {/* Top crimson accent strip */}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-1 bg-crimson"
-            />
+          <div
+            ref={dialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-[0_28px_80px_rgba(0,0,0,0.75)] outline-none"
+          >
+            <div aria-hidden="true" className="h-1 w-full bg-crimson" />
 
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
+            <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
               <div>
-                <p className="font-gothic text-xl text-crimson">
+                <p className="font-display text-xs font-bold tracking-[0.2em] text-crimson uppercase">
                   Northside Mafia Ent.
                 </p>
-                <h3
-                  id="show-booking-title"
-                  className="mt-1 font-display text-3xl leading-none font-extrabold tracking-tight text-ink uppercase sm:text-4xl"
+                <h2
+                  id="booking-modal-title"
+                  className="mt-0.5 font-display text-2xl font-extrabold tracking-tight text-ink uppercase sm:text-3xl"
                 >
-                  Show &amp; Booking Options
-                </h3>
+                  Book {artistName}
+                </h2>
               </div>
 
               <button
-                ref={closeButtonRef}
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => setIsOpen(false)}
                 aria-label="Close booking options"
-                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border border-border bg-canvas text-ink transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-crimson active:scale-[0.96]"
+                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-canvas text-ink transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-crimson active:scale-[0.96]"
               >
                 <X className="size-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Honest status note */}
-            <p className="mt-5 text-sm leading-relaxed text-muted">
-              Official public tour dates for{" "}
-              <span className="font-medium text-ink">{artistName}</span> are
-              being finalized. Choose an option below to book a live set,
-              festival slot, or collaboration directly with management.
-            </p>
+            <div className="space-y-4 p-5 sm:p-6">
+              <p className="text-sm leading-relaxed text-muted">
+                Choose an inquiry type below to email {artistName}&apos;s
+                management directly for college fests, club nights, festivals,
+                or verses.
+              </p>
 
-            {/* Booking Options */}
-            <div className="mt-6 space-y-3">
-              <a
-                href={`mailto:${bookingEmail}?subject=${showSubject}`}
-                className="btn-tactical btn-tactical-primary w-full justify-between px-5"
-              >
-                <span className="relative z-10 flex items-center gap-3 font-display text-lg font-bold tracking-wider uppercase">
-                  <Calendar className="size-4" aria-hidden="true" />
-                  <span>Book Live Show / Fest</span>
-                </span>
-                <ArrowUpRight
-                  className="relative z-10 size-4"
-                  aria-hidden="true"
-                />
-              </a>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <a
+                  href={`mailto:${bookingEmail}?subject=${encodeURIComponent(`Live Show Booking — ${artistName}`)}`}
+                  className="btn-tactical btn-tactical-primary w-full px-4"
+                >
+                  <span className="relative z-10 flex items-center gap-2 font-display text-sm font-bold tracking-[0.14em] uppercase">
+                    <Calendar className="size-4" aria-hidden="true" />
+                    <span>Live Show Booking</span>
+                  </span>
+                </a>
 
-              <a
-                href={`mailto:${bookingEmail}?subject=${featureSubject}`}
-                className="btn-tactical btn-tactical-secondary w-full justify-between px-5"
-              >
-                <span className="relative z-10 flex items-center gap-3 font-display text-lg font-bold tracking-wider uppercase">
-                  <Mic2 className="size-4" aria-hidden="true" />
-                  <span>Feature / Verse Inquiry</span>
-                </span>
-                <ArrowUpRight
-                  className="relative z-10 size-4"
-                  aria-hidden="true"
-                />
-              </a>
-            </div>
-
-            {/* Direct Copy Email Bar with contextual icon cross-fade */}
-            <div className="mt-6 flex items-center justify-between gap-3 border border-border bg-canvas px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-xs font-medium tracking-wider text-muted uppercase">
-                  Direct Management Email
-                </p>
-                <p className="truncate text-sm font-semibold text-ink">
-                  {bookingEmail}
-                </p>
+                <a
+                  href={`mailto:${bookingEmail}?subject=${encodeURIComponent(`Feature / Verse Inquiry — ${artistName}`)}`}
+                  className="btn-tactical btn-tactical-secondary w-full px-4"
+                >
+                  <span className="relative z-10 flex items-center gap-2 font-display text-sm font-bold tracking-[0.14em] uppercase">
+                    <Mic2 className="size-4 text-crimson" aria-hidden="true" />
+                    <span>Feature / Verse</span>
+                  </span>
+                </a>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                aria-label={
-                  copied ? "Booking email copied" : "Copy booking email"
-                }
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border border-border bg-surface-elevated px-3.5 text-xs font-semibold tracking-wider text-ink uppercase transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson active:scale-[0.96]"
-              >
-                <span className="relative size-4">
-                  <span
-                    className={`absolute inset-0 flex items-center justify-center transition-[opacity,filter,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
-                      copied
-                        ? "scale-100 opacity-100 blur-0"
-                        : "scale-[0.25] opacity-0 blur-[4px]"
-                    }`}
-                  >
-                    <Check
-                      className="size-4 text-crimson-bright"
+              {/* Direct management email bar with animated Copy -> Check */}
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-canvas p-4 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Mail
+                    className="size-4 shrink-0 text-crimson"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-sm font-medium text-ink">
+                    {bookingEmail}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 font-display text-xs font-bold tracking-[0.14em] text-ink uppercase transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-surface-elevated active:scale-[0.96]"
+                >
+                  <span className="relative flex size-4 items-center justify-center">
+                    <Copy
                       aria-hidden="true"
+                      className={`absolute size-4 transition-[opacity,transform,filter] duration-200 ease-out ${
+                        copied
+                          ? "scale-25 opacity-0 blur-[4px]"
+                          : "scale-100 opacity-100 blur-0"
+                      }`}
+                    />
+                    <Check
+                      aria-hidden="true"
+                      className={`absolute size-4 text-crimson transition-[opacity,transform,filter] duration-200 ease-out ${
+                        copied
+                          ? "scale-100 opacity-100 blur-0"
+                          : "scale-25 opacity-0 blur-[4px]"
+                      }`}
                     />
                   </span>
-                  <span
-                    className={`flex items-center justify-center transition-[opacity,filter,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
-                      copied
-                        ? "scale-[0.25] opacity-0 blur-[4px]"
-                        : "scale-100 opacity-100 blur-0"
-                    }`}
-                  >
-                    <Copy className="size-4" aria-hidden="true" />
-                  </span>
-                </span>
-                <span>{copied ? "Copied" : "Copy"}</span>
-              </button>
+                  <span>{copied ? "Copied" : "Copy Email"}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
-    </section>
+    </>
   );
 }

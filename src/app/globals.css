@@ -1,23 +1,23 @@
-/* Tailwind CSS v4 CSS-first theme tokens
+/* Tailwind CSS v4 theme tokens
  * Source: https://tailwindcss.com/docs/theme */
 @import "tailwindcss";
 
 @theme inline {
-  /* Noir Crime-Cinema Palette: Asphalt, Gunmetal, Chalk, Blood Crimson */
-  --color-canvas: #09090b;
-  --color-surface: #121215;
-  --color-surface-elevated: #1a1a1f;
-  --color-ink: #f0eee9;
-  --color-muted: #919198;
-  --color-border: rgba(255, 255, 255, 0.1);
-  --color-border-strong: rgba(255, 255, 255, 0.22);
+  /* Smoked Charcoal & Slate Palette (clear tonal separation, WCAG AAA text) */
+  --color-canvas: #17171b;
+  --color-surface: #222228;
+  --color-surface-elevated: #2c2c34;
+  --color-ink: #f5f3ee;
+  --color-muted: #b8b6c0;
+  --color-border: rgba(245, 243, 238, 0.13);
+  --color-border-strong: rgba(245, 243, 238, 0.25);
 
-  /* Blood Crimson Accent (6.0:1 contrast with #f0eee9 ink) */
-  --color-crimson: #c8102e;
-  --color-crimson-bright: #e01a3a;
+  /* Vivid Street Crimson Accent */
+  --color-crimson: #dc263e;
+  --color-crimson-hover: #ef334c;
 
-  /* 3-Role Gangster-Editorial Type Stack */
-  --font-gothic: var(--font-gothic), Georgia, serif;
+  /* 3-Font Stack (kept intact) */
+  --font-gothic: var(--font-gothic), serif;
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
@@ -28,7 +28,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
-    scroll-padding-top: 4rem;
+    scroll-padding-top: 5rem;
   }
 
   body {
@@ -49,22 +49,22 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-crimson-bright);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-crimson);
+    outline-offset: 3px;
   }
 }
 
-/* Unified chamfered tactical button system (10px bottom-right cut, sliding wipe) */
+/* Unified soft-corner buttons (replaces sharp chamfered clip-path) */
 .btn-tactical {
   position: relative;
   display: inline-flex;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
   overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-  transition-property: color, background-color, transform;
-  transition-duration: 180ms;
+  border-radius: 10px;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 160ms;
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -77,68 +77,43 @@
   color: var(--color-ink);
 }
 
-.btn-tactical-primary::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--color-ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 .btn-tactical-primary:hover {
-  color: var(--color-canvas);
-}
-
-.btn-tactical-primary:hover::before {
-  transform: scaleX(1);
+  background-color: var(--color-crimson-hover);
 }
 
 .btn-tactical-secondary {
-  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
-.btn-tactical-secondary::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--color-crimson);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.btn-tactical-secondary:hover {
+  border-color: var(--color-ink);
+  background-color: var(--color-surface-elevated);
 }
 
-.btn-tactical-secondary:hover::before {
-  transform: scaleX(1);
-}
-
-/* Subtle static analog grain */
+/* Subtle 35mm analog grain */
 .film-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 160px 160px;
 }
 
 /* One-shot hero entrance */
-@keyframes noir-enter {
+@keyframes stagger-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(4px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0px);
   }
 }
 
 .hero-stagger {
   opacity: 0;
-  animation: noir-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stagger-in 420ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,7 +124,6 @@
   .hero-stagger {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 
   *,

@@ -3,7 +3,7 @@ import type { ArtistProfile, Project } from "@/types/artist";
 export const artistProfile: ArtistProfile = {
   name: "RayoNix",
   tagline:
-    "Shimla & Kotkhai hip-hop. Northside Mafia Ent. (NSM) / RayoNix Music. Alter ego: Bad Kaka.",
+    "Northside Mafia Ent. (NSM) / RayoNix Music. Alter ego: Bad Kaka.",
   origin: "Shimla · Kotkhai, Himachal Pradesh",
   label: "Northside Mafia Ent. (NSM) · RayoNix Music",
   bookingEmail: "fearlessrecords007@gmail.com",
@@ -33,7 +33,7 @@ export const artistReleases: Project[] = [
     title: "RayoNix Ke Raag, Vol. 2",
     format: "ep",
     releaseWindow: "2026",
-    description: "RayoNix Music",
+    description: "Northside Mafia Ent. · Prod. Rimi Maxx",
   },
   {
     id: "nsm-mixtape-vol-1",
@@ -47,36 +47,24 @@ export const artistReleases: Project[] = [
     title: "USA Boiz",
     format: "ep",
     releaseWindow: "2025",
-    description: "Northside Mafia Ent.",
+    description: "RayoNix Music",
+  },
+  {
+    id: "homeboyz",
+    title: "HOMEBOYZ",
+    format: "album",
+    releaseWindow: "2023",
+    description: "10 Tracks · Prod. Arkonic",
+    preSaveUrl: "https://open.spotify.com/album/2miHGStmeRFUXhr56dTGyp",
   },
   {
     id: "rayonix-ke-raag",
     title: "RayoNix Ke Raag",
     format: "ep",
     releaseWindow: "2022",
-    description: "Northside Mafia Ent.",
-  },
-  {
-    id: "one-direction",
-    title: "One Direction",
-    format: "ep",
-    releaseWindow: "ARCHIVE",
-    description: "RayoNix Music",
+    description: "Northside Mafia Ent. · Prod. Arkonic",
   },
 ];
-
-export const notableTracks = [
-  "A.D.B",
-  "Boogie Man",
-  "Jung",
-  "Mr. India",
-  "G Certified",
-  "Capital Criminal",
-  "Dooriyan",
-  "Wishes",
-  "Most Wanted Double B's (feat. Official Bhagat & Trappy 808)",
-  "DEMO (feat. Bad Kaka)",
-] as const;
 
 export const pressPhotos = [
   {
