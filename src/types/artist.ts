@@ -33,6 +33,7 @@ export interface Track {
   featuring?: string[];
   producer?: string;
   duration?: string;
+  viewCount?: number;
   youtubeUrl: string;
 }
 

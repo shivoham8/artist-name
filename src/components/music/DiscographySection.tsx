@@ -11,13 +11,17 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { AllTracksModal } from "@/components/music/AllTracksModal";
 import { TrackRow } from "@/components/music/TrackRow";
 import { YouTubeModal } from "@/components/music/YouTubeModal";
 import {
+  ALL_TRACKS_PREVIEW_LIMITS,
   filterTracksByCategory,
+  getVisibleTracks,
   MAX_SEARCH_QUERY_LENGTH,
   searchProjects,
   searchTracks,
+  sortTracksByViews,
   type TrackCategoryFilter,
 } from "@/lib/tracks";
 import { extractYouTubeId, getYouTubeThumbnailUrl } from "@/lib/youtube";
@@ -46,13 +50,16 @@ export function DiscographySection({
   const [category, setCategory] = useState<TrackCategoryFilter>("all");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
+  const [customQueue, setCustomQueue] = useState<Track[] | null>(null);
 
   const trackGridRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const hasSearch = searchQuery.trim().length > 0;
 
+  // Keep Latest Drop spotlight pinned to newest release (DEMO)
   const featuredTrack = tracks[0] ?? null;
   const featuredVideoId = featuredTrack
     ? extractYouTubeId(featuredTrack.youtubeUrl)
@@ -79,26 +86,45 @@ export function DiscographySection({
     [projects, searchQuery, hasSearch],
   );
 
+  // All Tracks tab sorts by highest YouTube views first; other tabs keep release order
   const filteredTracks = useMemo(() => {
     if (hasSearch) {
       return searchTracks(tracks, searchQuery);
     }
+    if (category === "all") {
+      return sortTracksByViews(tracks);
+    }
     return filterTracksByCategory(tracks, category, selectedProject);
   }, [tracks, category, selectedProject, searchQuery, hasSearch]);
 
-  // Listen for Navbar search actions (open an album or jump to all songs)
+  const { visibleTracks, totalCount, isTruncated } = useMemo(
+    () =>
+      getVisibleTracks(filteredTracks, {
+        category,
+        isSearching: hasSearch,
+        showAll: false,
+      }),
+    [filteredTracks, category, hasSearch],
+  );
+
+  // Listen for Navbar search actions (open an album or open the Full-Catalog Modal)
   useEffect(() => {
     const handleOpenProjectEvent = (event: Event) => {
       const customEvent = event as CustomEvent<{ projectTitle?: string }>;
       const title = customEvent.detail?.projectTitle;
       if (!title) return;
 
+      setCatalogModalOpen(false);
       setSearchQuery("");
       setCategory("project");
       setSelectedProject(title);
-      trackGridRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          trackGridRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
       });
     };
 
@@ -106,9 +132,9 @@ export function DiscographySection({
       setSearchQuery("");
       setCategory("all");
       setSelectedProject(null);
-      trackGridRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
+      // Defer 1 frame so SongSearchModal unmounts & cleans up body overflow before AllTracksModal locks it
+      window.requestAnimationFrame(() => {
+        setCatalogModalOpen(true);
       });
     };
 
@@ -126,18 +152,14 @@ export function DiscographySection({
     };
   }, []);
 
-  const activeIndex = activeTrackId
-    ? filteredTracks.findIndex((t) => t.id === activeTrackId)
-    : -1;
-
+  const navigationList = customQueue ?? filteredTracks;
   const activeTrack =
     activeTrackId !== null
-      ? (filteredTracks[activeIndex] ??
+      ? (navigationList.find((t) => t.id === activeTrackId) ??
         tracks.find((t) => t.id === activeTrackId) ??
         null)
       : null;
 
-  const navigationList = activeIndex >= 0 ? filteredTracks : tracks;
   const navigationIndex = activeTrack
     ? navigationList.findIndex((t) => t.id === activeTrack.id)
     : -1;
@@ -152,11 +174,21 @@ export function DiscographySection({
     });
   };
 
-  const handleGoToAllSongs = () => {
+  const handlePlayFromGrid = (trackId: string) => {
+    setCustomQueue(null);
+    setActiveTrackId(trackId);
+  };
+
+  const handleOpenAllSongsModal = () => {
     setSearchQuery("");
     setCategory("all");
     setSelectedProject(null);
+    setCatalogModalOpen(true);
   };
+
+  const mobileShown = Math.min(ALL_TRACKS_PREVIEW_LIMITS.mobile, totalCount);
+  const tabletShown = Math.min(ALL_TRACKS_PREVIEW_LIMITS.tablet, totalCount);
+  const desktopShown = Math.min(ALL_TRACKS_PREVIEW_LIMITS.desktop, totalCount);
 
   return (
     <>
@@ -195,7 +227,7 @@ export function DiscographySection({
             <div className="mt-8 grid grid-cols-1 gap-6 rounded-2xl border border-border bg-surface p-5 sm:p-6 lg:grid-cols-12 lg:items-center lg:gap-8">
               <button
                 type="button"
-                onClick={() => setActiveTrackId(featuredTrack.id)}
+                onClick={() => handlePlayFromGrid(featuredTrack.id)}
                 aria-label={`Play latest release ${featuredTrack.title}`}
                 className="group relative aspect-video w-full cursor-pointer overflow-hidden rounded-xl bg-canvas outline outline-1 -outline-offset-1 outline-white/10 focus-visible:outline-2 focus-visible:outline-crimson lg:col-span-6"
               >
@@ -243,7 +275,7 @@ export function DiscographySection({
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setActiveTrackId(featuredTrack.id)}
+                    onClick={() => handlePlayFromGrid(featuredTrack.id)}
                     className="btn-tactical btn-tactical-primary cursor-pointer pr-6 pl-5"
                   >
                     <span className="relative z-10 flex items-center gap-2 font-display text-base font-bold tracking-[0.14em] uppercase">
@@ -365,8 +397,12 @@ export function DiscographySection({
             </div>
           </div>
 
-          {/* 3. Tracks Filter Tabs, Live Search & Grid */}
-          <div ref={trackGridRef} className="mt-12 scroll-mt-24">
+          {/* 3. Tracks Filter Tabs, Live Search & Responsive Preview Grid */}
+          <div
+            id="all-tracks"
+            ref={trackGridRef}
+            className="mt-12 scroll-mt-24"
+          >
             <div className="flex flex-col justify-between gap-4 border-y border-border py-3.5 lg:flex-row lg:items-center">
               <div
                 className="flex flex-wrap items-center gap-2"
@@ -400,7 +436,7 @@ export function DiscographySection({
                 })}
               </div>
 
-              {/* Inline live search bar + real-time count */}
+              {/* Inline live search bar + responsive count */}
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
                 <div
                   role="search"
@@ -444,8 +480,21 @@ export function DiscographySection({
                   aria-live="polite"
                   className="shrink-0 text-xs font-medium text-muted tabular-nums"
                 >
-                  {filteredTracks.length}{" "}
-                  {filteredTracks.length === 1 ? "song" : "songs"}
+                  {isTruncated ? (
+                    <>
+                      <span className="sm:hidden">
+                        Top {mobileShown} of {totalCount} songs
+                      </span>
+                      <span className="hidden sm:inline lg:hidden">
+                        Top {tabletShown} of {totalCount} songs
+                      </span>
+                      <span className="hidden lg:inline">
+                        Top {desktopShown} of {totalCount} songs
+                      </span>
+                    </>
+                  ) : (
+                    `${totalCount} ${totalCount === 1 ? "song" : "songs"}`
+                  )}
                 </span>
               </div>
             </div>
@@ -522,18 +571,64 @@ export function DiscographySection({
               </div>
             )}
 
-            {/* Video Grid */}
-            {filteredTracks.length > 0 ? (
-              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredTracks.map((track) => (
-                  <TrackRow
-                    key={track.id}
-                    track={track}
-                    isActive={activeTrack?.id === track.id}
-                    onPlay={(selected) => setActiveTrackId(selected.id)}
-                  />
-                ))}
-              </div>
+            {/* Video Grid (All Tracks caps responsively to 3 mobile / 4 tablet / 6 desktop) */}
+            {visibleTracks.length > 0 ? (
+              <>
+                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleTracks.map((track, index) => {
+                    const responsiveVisibility = isTruncated
+                      ? index === 3
+                        ? "hidden sm:block"
+                        : index >= 4
+                          ? "hidden lg:block"
+                          : ""
+                      : "";
+
+                    return (
+                      <div key={track.id} className={responsiveVisibility}>
+                        <TrackRow
+                          track={track}
+                          isActive={activeTrack?.id === track.id}
+                          onPlay={(selected) => handlePlayFromGrid(selected.id)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Open Full-Catalog Modal button (keeps page scroll short) */}
+                {isTruncated && (
+                  <div className="mt-8 flex flex-col items-center gap-2.5 border-t border-border pt-6">
+                    <button
+                      type="button"
+                      onClick={() => setCatalogModalOpen(true)}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface pr-5 pl-6 font-display text-sm font-bold tracking-[0.14em] text-ink uppercase transition-[border-color,background-color,color,transform] duration-150 ease-out hover:border-crimson hover:bg-surface-elevated active:scale-[0.96]"
+                    >
+                      <span className="tabular-nums">
+                        View all {totalCount} tracks
+                      </span>
+                      <ArrowRight
+                        className="size-4 text-crimson"
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <p className="text-pretty text-center text-xs text-muted tabular-nums">
+                      Sorted by views &middot;{" "}
+                      <span className="sm:hidden">
+                        +{totalCount - mobileShown} more tracks
+                      </span>
+                      <span className="hidden sm:inline lg:hidden">
+                        +{totalCount - tabletShown} more tracks
+                      </span>
+                      <span className="hidden lg:inline">
+                        +{totalCount - desktopShown} more tracks
+                      </span>{" "}
+                      in the full catalog
+                    </p>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center">
                 <div>
@@ -550,7 +645,7 @@ export function DiscographySection({
 
                 <button
                   type="button"
-                  onClick={handleGoToAllSongs}
+                  onClick={handleOpenAllSongsModal}
                   className="btn-tactical btn-tactical-primary shrink-0 cursor-pointer pr-5 pl-6"
                 >
                   <span className="relative z-10 flex items-center gap-1.5 font-display text-sm font-bold tracking-[0.14em] uppercase">
@@ -564,7 +659,22 @@ export function DiscographySection({
         </div>
       </section>
 
-      {/* Click-to-Play YouTube Modal */}
+      {/* Full-Catalog Modal (slim scrollable tracklist, zero iframes until click) */}
+      {catalogModalOpen && (
+        <AllTracksModal
+          tracks={tracks}
+          projects={projects}
+          activeTrackId={activeTrack?.id ?? null}
+          isVideoOpen={Boolean(activeTrack)}
+          onPlayTrack={(track, queue) => {
+            setCustomQueue(queue);
+            setActiveTrackId(track.id);
+          }}
+          onClose={() => setCatalogModalOpen(false)}
+        />
+      )}
+
+      {/* Click-to-Play YouTube Modal (stacks cleanly above AllTracksModal at z-50) */}
       {activeTrack && (
         <YouTubeModal
           track={activeTrack}

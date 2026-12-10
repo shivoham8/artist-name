@@ -1,13 +1,19 @@
-// Vitest unit test suite for real-time track & album search
+// Vitest unit test suite for real-time track & album search, view sorting, and preview slicing
 // Source: https://vitest.dev/api/
 import { describe, expect, it } from "vitest";
 import { artistReleases } from "@/data/artist";
 import { tracks as catalogTracks } from "@/data/tracks";
 import {
+  ALL_TRACKS_PREVIEW_LIMIT,
+  ALL_TRACKS_PREVIEW_LIMITS,
   filterTracksByCategory,
+  formatViewCount,
+  getAllTracksPreviewLimit,
+  getVisibleTracks,
   normalizeSearchText,
   searchProjects,
   searchTracks,
+  sortTracksByViews,
 } from "@/lib/tracks";
 import { extractYouTubeId } from "@/lib/youtube";
 import type { Project, Track } from "@/types/artist";
@@ -47,6 +53,7 @@ const SAMPLE_TRACKS: Track[] = [
     featuring: ["Bad Kaka"],
     producer: "Rimi Maxx",
     duration: "3:26",
+    viewCount: 16533,
     youtubeUrl: "https://www.youtube.com/watch?v=NvPYWZmeX28",
   },
   {
@@ -58,6 +65,7 @@ const SAMPLE_TRACKS: Track[] = [
     featuring: ["Official Bhagat"],
     producer: "Trappy 808",
     duration: "2:44",
+    viewCount: 63763,
     youtubeUrl: "https://www.youtube.com/watch?v=PDoKzQOdE0Y",
   },
   {
@@ -69,6 +77,7 @@ const SAMPLE_TRACKS: Track[] = [
     type: "ep-track",
     featuring: ["X Deol"],
     duration: "2:29",
+    viewCount: 49833,
     youtubeUrl: "https://www.youtube.com/watch?v=tP_21_nJShg",
   },
   {
@@ -79,6 +88,7 @@ const SAMPLE_TRACKS: Track[] = [
     releaseYear: 2025,
     type: "ep-track",
     duration: "3:17",
+    viewCount: 141095,
     youtubeUrl: "https://www.youtube.com/watch?v=IS1DwKYFqU8",
   },
   {
@@ -90,6 +100,7 @@ const SAMPLE_TRACKS: Track[] = [
     featuring: ["Official Bhagat", "Bandzo3rd"],
     producer: "Heckle",
     duration: "4:18",
+    viewCount: 170576,
     youtubeUrl: "https://www.youtube.com/watch?v=U4LKktu1qXA",
   },
   {
@@ -101,6 +112,7 @@ const SAMPLE_TRACKS: Track[] = [
     type: "album-track",
     producer: "Arkonic",
     duration: "3:26",
+    viewCount: 219344,
     youtubeUrl: "https://www.youtube.com/watch?v=L27WbNidsOU",
   },
   {
@@ -111,6 +123,7 @@ const SAMPLE_TRACKS: Track[] = [
     type: "single",
     producer: "Arkonic",
     duration: "3:27",
+    viewCount: 273079,
     youtubeUrl: "https://www.youtube.com/watch?v=36bQWk3-9vw",
   },
   {
@@ -122,6 +135,7 @@ const SAMPLE_TRACKS: Track[] = [
     type: "ep-track",
     producer: "Arkonic & Dirty Demon",
     duration: "4:17",
+    viewCount: 4673541,
     youtubeUrl: "https://www.youtube.com/watch?v=9VXAEjNr0Rk",
   },
   {
@@ -134,6 +148,7 @@ const SAMPLE_TRACKS: Track[] = [
     featuring: ["Ashu DhimaaN", "Sanyasi", "Milli Peace"],
     producer: "Tekapone Beats",
     duration: "5:32",
+    viewCount: 81633,
     youtubeUrl: "https://www.youtube.com/watch?v=9w0S9o49IVQ",
   },
 ];
@@ -293,8 +308,189 @@ describe("filterTracksByCategory", () => {
   });
 });
 
+describe("sortTracksByViews", () => {
+  it("sorts tracks from highest viewCount to lowest without mutating the input array", () => {
+    const snapshot = [...SAMPLE_TRACKS];
+    const sorted = sortTracksByViews(SAMPLE_TRACKS);
+
+    expect(SAMPLE_TRACKS).toEqual(snapshot);
+    expect(sorted).not.toBe(SAMPLE_TRACKS);
+    expect(sorted.map((t) => t.id)).toEqual([
+      "adb",
+      "wishes",
+      "aansoo",
+      "7-city-saga",
+      "usa-boiz",
+      "vaardaat",
+      "most-wanted-double-bs",
+      "rakaan",
+      "demo",
+    ]);
+  });
+
+  it("treats missing or invalid viewCount as 0 and preserves original order on ties", () => {
+    const ties: Track[] = [
+      { ...SAMPLE_TRACKS[0], id: "missing-a", viewCount: undefined },
+      { ...SAMPLE_TRACKS[1], id: "high-b", viewCount: 500 },
+      { ...SAMPLE_TRACKS[2], id: "tie-c", viewCount: 500 },
+      { ...SAMPLE_TRACKS[3], id: "invalid-d", viewCount: Number.NaN },
+    ];
+
+    expect(sortTracksByViews(ties).map((t) => t.id)).toEqual([
+      "high-b",
+      "tie-c",
+      "missing-a",
+      "invalid-d",
+    ]);
+  });
+});
+
+describe("getAllTracksPreviewLimit", () => {
+  it("returns 3 for mobile, 4 for tablet, and 6 for desktop breakpoints", () => {
+    expect(ALL_TRACKS_PREVIEW_LIMITS).toEqual({
+      mobile: 3,
+      tablet: 4,
+      desktop: 6,
+    });
+    expect(getAllTracksPreviewLimit(390)).toBe(3);
+    expect(getAllTracksPreviewLimit(639)).toBe(3);
+    expect(getAllTracksPreviewLimit(640)).toBe(4);
+    expect(getAllTracksPreviewLimit(1023)).toBe(4);
+    expect(getAllTracksPreviewLimit(1024)).toBe(6);
+    expect(getAllTracksPreviewLimit(1440)).toBe(6);
+  });
+
+  it("falls back safely to the desktop limit for invalid widths", () => {
+    expect(getAllTracksPreviewLimit(0)).toBe(6);
+    expect(getAllTracksPreviewLimit(-100)).toBe(6);
+    expect(getAllTracksPreviewLimit(Number.NaN)).toBe(6);
+  });
+});
+
+describe("formatViewCount", () => {
+  it("formats millions, thousands, and sub-thousand counts cleanly", () => {
+    expect(formatViewCount(4673541)).toBe("4.7M");
+    expect(formatViewCount(1000000)).toBe("1M");
+    expect(formatViewCount(899367)).toBe("899K");
+    expect(formatViewCount(16533)).toBe("16.5K");
+    expect(formatViewCount(10000)).toBe("10K");
+    expect(formatViewCount(850)).toBe("850");
+  });
+
+  it("returns null for missing, zero, or invalid counts", () => {
+    expect(formatViewCount(undefined)).toBeNull();
+    expect(formatViewCount(0)).toBeNull();
+    expect(formatViewCount(-50)).toBeNull();
+    expect(formatViewCount(Number.NaN)).toBeNull();
+  });
+});
+
+describe("getVisibleTracks", () => {
+  it("caps the 'all' tab to the top 6 tracks by default when not searching", () => {
+    expect(ALL_TRACKS_PREVIEW_LIMIT).toBe(6);
+
+    const result = getVisibleTracks(SAMPLE_TRACKS, {
+      category: "all",
+      isSearching: false,
+      showAll: false,
+    });
+
+    expect(result.visibleTracks).toHaveLength(6);
+    expect(result.visibleTracks.map((t) => t.id)).toEqual(
+      SAMPLE_TRACKS.slice(0, 6).map((t) => t.id)
+    );
+    expect(result.totalCount).toBe(9);
+    expect(result.hiddenCount).toBe(3);
+    expect(result.isTruncated).toBe(true);
+    expect(result.canCollapse).toBe(false);
+  });
+
+  it("returns the top 6 highest-view tracks when combined with sortTracksByViews", () => {
+    const sorted = sortTracksByViews(SAMPLE_TRACKS);
+    const result = getVisibleTracks(sorted, {
+      category: "all",
+      isSearching: false,
+      showAll: false,
+    });
+
+    expect(result.visibleTracks.map((t) => t.id)).toEqual([
+      "adb",
+      "wishes",
+      "aansoo",
+      "7-city-saga",
+      "usa-boiz",
+      "vaardaat",
+    ]);
+  });
+
+  it("shows every track and enables collapsing when showAll is true on the 'all' tab", () => {
+    const result = getVisibleTracks(SAMPLE_TRACKS, {
+      category: "all",
+      isSearching: false,
+      showAll: true,
+    });
+
+    expect(result.visibleTracks).toEqual(SAMPLE_TRACKS);
+    expect(result.visibleTracks).not.toBe(SAMPLE_TRACKS);
+    expect(result.hiddenCount).toBe(0);
+    expect(result.isTruncated).toBe(false);
+    expect(result.canCollapse).toBe(true);
+  });
+
+  it("never truncates Singles, EP & Album, or Features tabs", () => {
+    for (const category of ["single", "project", "feature"] as const) {
+      const result = getVisibleTracks(SAMPLE_TRACKS, {
+        category,
+        isSearching: false,
+        showAll: false,
+      });
+
+      expect(result.visibleTracks).toHaveLength(SAMPLE_TRACKS.length);
+      expect(result.isTruncated).toBe(false);
+      expect(result.canCollapse).toBe(false);
+    }
+  });
+
+  it("never truncates live search results even when on the 'all' tab", () => {
+    const result = getVisibleTracks(SAMPLE_TRACKS, {
+      category: "all",
+      isSearching: true,
+      showAll: false,
+    });
+
+    expect(result.visibleTracks).toHaveLength(SAMPLE_TRACKS.length);
+    expect(result.isTruncated).toBe(false);
+    expect(result.canCollapse).toBe(false);
+  });
+
+  it("omits expand/collapse controls when track count fits within the preview limit and guards invalid limits", () => {
+    const smallList = SAMPLE_TRACKS.slice(0, 6);
+    const fitsResult = getVisibleTracks(smallList, {
+      category: "all",
+      isSearching: false,
+      showAll: false,
+    });
+
+    expect(fitsResult.visibleTracks).toHaveLength(6);
+    expect(fitsResult.isTruncated).toBe(false);
+    expect(fitsResult.canCollapse).toBe(false);
+
+    const invalidLimitResult = getVisibleTracks(SAMPLE_TRACKS, {
+      category: "all",
+      isSearching: false,
+      showAll: false,
+      previewLimit: 0,
+    });
+
+    expect(invalidLimitResult.visibleTracks).toHaveLength(
+      ALL_TRACKS_PREVIEW_LIMIT
+    );
+    expect(invalidLimitResult.isTruncated).toBe(true);
+  });
+});
+
 describe("catalog data integrity", () => {
-  it("gives every catalog track a unique id and a unique valid YouTube video id", () => {
+  it("gives every catalog track a unique id, valid YouTube id, and positive viewCount", () => {
     const ids = new Set<string>();
     const videoIds = new Set<string>();
 
@@ -308,7 +504,26 @@ describe("catalog data integrity", () => {
       expect(videoId).not.toBeNull();
       expect(videoIds.has(videoId!)).toBe(false);
       videoIds.add(videoId!);
+
+      expect(typeof track.viewCount).toBe("number");
+      expect(track.viewCount).toBeGreaterThan(0);
     }
+  });
+
+  it("ranks the top 6 catalog tracks by highest verified YouTube views", () => {
+    const topSix = sortTracksByViews(catalogTracks).slice(
+      0,
+      ALL_TRACKS_PREVIEW_LIMIT
+    );
+
+    expect(topSix.map((t) => t.id)).toEqual([
+      "adb",
+      "bluetooth-speaker",
+      "gangsta-gangsta",
+      "capital-criminal",
+      "alone",
+      "vocal-power",
+    ]);
   });
 
   it("links every track projectTitle to an existing release in artistReleases", () => {

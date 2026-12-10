@@ -11,6 +11,7 @@ export const tracks: Track[] = [
     featuring: ["Bad Kaka"],
     producer: "Rimi Maxx",
     duration: "3:26",
+    viewCount: 16533,
     youtubeUrl: "https://www.youtube.com/watch?v=NvPYWZmeX28",
   },
   {
@@ -22,6 +23,7 @@ export const tracks: Track[] = [
     featuring: ["Official Bhagat"],
     producer: "Trappy 808",
     duration: "2:44",
+    viewCount: 63763,
     youtubeUrl: "https://www.youtube.com/watch?v=PDoKzQOdE0Y",
   },
   {
@@ -33,6 +35,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Rimi Maxx",
     duration: "4:12",
+    viewCount: 29032,
     youtubeUrl: "https://www.youtube.com/watch?v=mCG-TGkHVWY",
   },
   {
@@ -44,6 +47,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Rimi Maxx",
     duration: "4:40",
+    viewCount: 9752,
     youtubeUrl: "https://www.youtube.com/watch?v=C49Cnpxxbrg",
   },
   {
@@ -55,6 +59,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Rimi Maxx",
     duration: "2:45",
+    viewCount: 15280,
     youtubeUrl: "https://www.youtube.com/watch?v=FnoKVOgXIeU",
   },
   {
@@ -66,6 +71,7 @@ export const tracks: Track[] = [
     featuring: ["MD Monpa"],
     producer: "Rimi Maxx",
     duration: "3:17",
+    viewCount: 36478,
     youtubeUrl: "https://www.youtube.com/watch?v=EDBrmRtysEM",
   },
   {
@@ -75,6 +81,7 @@ export const tracks: Track[] = [
     releaseYear: 2026,
     type: "single",
     duration: "3:03",
+    viewCount: 2292,
     youtubeUrl: "https://www.youtube.com/watch?v=t-_wiF6Ivgo",
   },
   {
@@ -85,6 +92,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Rimi Maxx",
     duration: "3:02",
+    viewCount: 82994,
     youtubeUrl: "https://www.youtube.com/watch?v=5Umyzl2FsLs",
   },
   {
@@ -95,6 +103,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "A Grimm",
     duration: "4:03",
+    viewCount: 156133,
     youtubeUrl: "https://www.youtube.com/watch?v=7Sg4bK5CX6U",
   },
   {
@@ -105,6 +114,7 @@ export const tracks: Track[] = [
     releaseYear: 2025,
     type: "ep-track",
     duration: "3:17",
+    viewCount: 141095,
     youtubeUrl: "https://www.youtube.com/watch?v=IS1DwKYFqU8",
   },
   {
@@ -116,6 +126,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     featuring: ["X Deol"],
     duration: "2:29",
+    viewCount: 49833,
     youtubeUrl: "https://www.youtube.com/watch?v=tP_21_nJShg",
   },
   {
@@ -126,6 +137,7 @@ export const tracks: Track[] = [
     releaseYear: 2025,
     type: "ep-track",
     duration: "2:45",
+    viewCount: 37355,
     youtubeUrl: "https://www.youtube.com/watch?v=dB97ahEIrOY",
   },
   {
@@ -136,6 +148,7 @@ export const tracks: Track[] = [
     releaseYear: 2025,
     type: "ep-track",
     duration: "1:53",
+    viewCount: 9730,
     youtubeUrl: "https://www.youtube.com/watch?v=bHs7GNMEik0",
   },
   {
@@ -146,6 +159,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Rimi Maxx",
     duration: "3:43",
+    viewCount: 422186,
     youtubeUrl: "https://www.youtube.com/watch?v=aYIwm5Hyctw",
   },
   {
@@ -157,6 +171,7 @@ export const tracks: Track[] = [
     featuring: ["Official Bhagat", "Bandzo3rd"],
     producer: "Heckle",
     duration: "4:18",
+    viewCount: 170576,
     youtubeUrl: "https://www.youtube.com/watch?v=U4LKktu1qXA",
   },
   {
@@ -168,6 +183,7 @@ export const tracks: Track[] = [
     featuring: ["Scar", "Hukam"],
     producer: "Rimi Maxx",
     duration: "3:18",
+    viewCount: 306493,
     youtubeUrl: "https://www.youtube.com/watch?v=X5vn2QLJ6DU",
   },
   {
@@ -178,6 +194,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Arkonic",
     duration: "3:07",
+    viewCount: 78549,
     youtubeUrl: "https://www.youtube.com/watch?v=z9ulhpoasFA",
   },
   {
@@ -190,6 +207,7 @@ export const tracks: Track[] = [
     featuring: ["Mj Thug", "Arkonic", "Dhiman"],
     producer: "Arkonic",
     duration: "4:29",
+    viewCount: 133482,
     youtubeUrl: "https://www.youtube.com/watch?v=vTw3VAsBv4E",
   },
   {
@@ -201,6 +219,7 @@ export const tracks: Track[] = [
     type: "album-track",
     producer: "Arkonic",
     duration: "3:26",
+    viewCount: 219344,
     youtubeUrl: "https://www.youtube.com/watch?v=L27WbNidsOU",
   },
   {
@@ -213,6 +232,7 @@ export const tracks: Track[] = [
     featuring: ["Alien Bawa"],
     producer: "Arkonic",
     duration: "3:26",
+    viewCount: 1154599,
     youtubeUrl: "https://www.youtube.com/watch?v=V2pcWu9l1yM",
   },
   {
@@ -225,6 +245,7 @@ export const tracks: Track[] = [
     featuring: ["Joshi"],
     producer: "Arkonic",
     duration: "4:04",
+    viewCount: 186042,
     youtubeUrl: "https://www.youtube.com/watch?v=8wgargrMICA",
   },
   {
@@ -237,6 +258,7 @@ export const tracks: Track[] = [
     featuring: ["Official Bhagat", "Alien Bawa"],
     producer: "Arkonic",
     duration: "3:23",
+    viewCount: 26393,
     youtubeUrl: "https://www.youtube.com/watch?v=TtLh-yAvv-8",
   },
   {
@@ -247,6 +269,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Arkonic",
     duration: "3:27",
+    viewCount: 273079,
     youtubeUrl: "https://www.youtube.com/watch?v=36bQWk3-9vw",
   },
   {
@@ -257,6 +280,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Arkonic",
     duration: "4:23",
+    viewCount: 430568,
     youtubeUrl: "https://www.youtube.com/watch?v=tQBnOi-mrTI",
   },
   {
@@ -268,6 +292,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Arkonic & Dirty Demon",
     duration: "4:17",
+    viewCount: 4673541,
     youtubeUrl: "https://www.youtube.com/watch?v=9VXAEjNr0Rk",
   },
   {
@@ -279,6 +304,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Planeta44 · Arkonic",
     duration: "3:23",
+    viewCount: 899367,
     youtubeUrl: "https://www.youtube.com/watch?v=ahhB1YEK1Jk",
   },
   {
@@ -290,6 +316,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Arkonic",
     duration: "3:35",
+    viewCount: 327133,
     youtubeUrl: "https://www.youtube.com/watch?v=-N5AwwVUQes",
   },
   {
@@ -301,6 +328,7 @@ export const tracks: Track[] = [
     type: "ep-track",
     producer: "Arkonic",
     duration: "4:11",
+    viewCount: 149013,
     youtubeUrl: "https://www.youtube.com/watch?v=6rmtEZmjEXQ",
   },
   {
@@ -311,6 +339,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Arkonic · Hey Sangeet",
     duration: "3:24",
+    viewCount: 679203,
     youtubeUrl: "https://www.youtube.com/watch?v=H0du5qsQZ_I",
   },
   {
@@ -322,6 +351,7 @@ export const tracks: Track[] = [
     featuring: ["Rajat"],
     producer: "Dirty Demon",
     duration: "4:27",
+    viewCount: 1073174,
     youtubeUrl: "https://www.youtube.com/watch?v=EC_V0E_9Xh4",
   },
   {
@@ -334,6 +364,7 @@ export const tracks: Track[] = [
     featuring: ["Sanyasi", "Dhimaan"],
     producer: "Dirty Demon",
     duration: "5:25",
+    viewCount: 94133,
     youtubeUrl: "https://www.youtube.com/watch?v=wOrbPkYbFTQ",
   },
   {
@@ -345,6 +376,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Dirty Demon",
     duration: "5:51",
+    viewCount: 167957,
     youtubeUrl: "https://www.youtube.com/watch?v=ZIFlza65V08",
   },
   {
@@ -356,6 +388,7 @@ export const tracks: Track[] = [
     featuring: ["Dhimaan", "Rajat"],
     producer: "Dirty Demon",
     duration: "5:24",
+    viewCount: 129889,
     youtubeUrl: "https://www.youtube.com/watch?v=1BHm9Vi9Djg",
   },
   {
@@ -366,6 +399,7 @@ export const tracks: Track[] = [
     type: "single",
     producer: "Scarim",
     duration: "3:13",
+    viewCount: 25531,
     youtubeUrl: "https://www.youtube.com/watch?v=2A4BiAtjeg0",
   },
   {
@@ -377,6 +411,7 @@ export const tracks: Track[] = [
     featuring: ["Milli Peace"],
     producer: "ONE",
     duration: "4:12",
+    viewCount: 87329,
     youtubeUrl: "https://www.youtube.com/watch?v=Wz6VIMCw4aM",
   },
   {
@@ -389,6 +424,7 @@ export const tracks: Track[] = [
     featuring: ["Ashu DhimaaN", "Sanyasi", "Milli Peace"],
     producer: "Tekapone Beats",
     duration: "5:32",
+    viewCount: 81633,
     youtubeUrl: "https://www.youtube.com/watch?v=9w0S9o49IVQ",
   },
   {
@@ -401,6 +437,7 @@ export const tracks: Track[] = [
     featuring: ["Mj Thug (Sanyasi)"],
     producer: "Retro Beatz",
     duration: "3:27",
+    viewCount: 72870,
     youtubeUrl: "https://www.youtube.com/watch?v=PZdPlQ4Q5hA",
   },
 ];

@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, Disc3, Play, Search, X } from "lucide-react";
 import {
+  ALL_TRACKS_PREVIEW_LIMIT,
   MAX_SEARCH_QUERY_LENGTH,
   searchProjects,
   searchTracks,
+  sortTracksByViews,
 } from "@/lib/tracks";
 import { extractYouTubeId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 import type { Project, Track } from "@/types/artist";
@@ -30,8 +32,11 @@ export function SongSearchModal({
 }: SongSearchModalProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoreFocusOnCloseRef = useRef(true);
 
   const hasQuery = query.trim().length > 0;
+
+  const mostViewedTracks = useMemo(() => sortTracksByViews(tracks), [tracks]);
 
   const matchingProjects = useMemo(
     () => (hasQuery ? searchProjects(projects, query) : []),
@@ -39,8 +44,11 @@ export function SongSearchModal({
   );
 
   const matchingTracks = useMemo(
-    () => (hasQuery ? searchTracks(tracks, query) : tracks.slice(0, 6)),
-    [tracks, query, hasQuery],
+    () =>
+      hasQuery
+        ? searchTracks(tracks, query)
+        : mostViewedTracks.slice(0, ALL_TRACKS_PREVIEW_LIMIT),
+    [tracks, mostViewedTracks, query, hasQuery],
   );
 
   const hasMatches = matchingTracks.length > 0 || matchingProjects.length > 0;
@@ -61,15 +69,28 @@ export function SongSearchModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      if (restoreFocusOnCloseRef.current) {
+        previousFocus?.focus({ preventScroll: true });
+      }
     };
   }, [onClose]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (hasQuery && matchingTracks.length > 0) {
+      restoreFocusOnCloseRef.current = false;
       onSelectTrack(matchingTracks[0], matchingTracks);
     }
+  };
+
+  const handleSelectProjectClick = (projectTitle: string) => {
+    restoreFocusOnCloseRef.current = false;
+    onSelectProject(projectTitle);
+  };
+
+  const handleGoToAllSongsClick = () => {
+    restoreFocusOnCloseRef.current = false;
+    onGoToAllSongs();
   };
 
   return (
@@ -118,9 +139,9 @@ export function SongSearchModal({
                 inputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2.5 text-xs font-medium text-muted transition-[background-color,color,transform] duration-150 ease-out hover:bg-surface-elevated hover:text-ink active:scale-[0.96]"
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-[background-color,color,transform] duration-150 ease-out hover:bg-surface-elevated hover:text-ink active:scale-[0.96]"
             >
-              Clear
+              <X className="size-4" aria-hidden="true" />
             </button>
           )}
 
@@ -142,7 +163,7 @@ export function SongSearchModal({
             className="mb-3 flex items-center justify-between gap-2 text-xs text-muted"
           >
             <span className="font-display font-bold tracking-[0.16em] uppercase">
-              {hasQuery ? "Live Results" : "Latest Releases"}
+              {hasQuery ? "Live Results" : "Most Viewed"}
             </span>
             <span className="tabular-nums">
               {hasQuery
@@ -164,7 +185,7 @@ export function SongSearchModal({
                       <button
                         key={project.id}
                         type="button"
-                        onClick={() => onSelectProject(project.title)}
+                        onClick={() => handleSelectProjectClick(project.title)}
                         className="group flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-surface-elevated active:scale-[0.96]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -211,12 +232,13 @@ export function SongSearchModal({
                         <li key={track.id}>
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              restoreFocusOnCloseRef.current = false;
                               onSelectTrack(
                                 track,
-                                hasQuery ? matchingTracks : tracks,
-                              )
-                            }
+                                hasQuery ? matchingTracks : mostViewedTracks,
+                              );
+                            }}
                             className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-canvas p-2.5 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-border-strong hover:bg-surface-elevated active:scale-[0.98]"
                           >
                             <div className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-lg bg-surface outline outline-1 -outline-offset-1 outline-white/10">
@@ -290,7 +312,7 @@ export function SongSearchModal({
 
               <button
                 type="button"
-                onClick={onGoToAllSongs}
+                onClick={handleGoToAllSongsClick}
                 className="btn-tactical btn-tactical-primary mt-5 cursor-pointer pr-5 pl-6"
               >
                 <span className="relative z-10 flex items-center gap-1.5 font-display text-sm font-bold tracking-[0.14em] uppercase">
@@ -307,7 +329,7 @@ export function SongSearchModal({
           <span>Search by title, album, feat. artist, or year</span>
           <button
             type="button"
-            onClick={onGoToAllSongs}
+            onClick={handleGoToAllSongsClick}
             className="cursor-pointer font-display font-bold tracking-[0.14em] text-ink uppercase transition-[color] duration-150 ease-out hover:text-crimson"
           >
             All {tracks.length} Songs &rarr;
