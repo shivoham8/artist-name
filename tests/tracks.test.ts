@@ -1,5 +1,8 @@
 // Vitest unit test suite for real-time track search & category filtering
 // Source: https://vitest.dev/api/
+import { artistReleases } from "@/data/artist";
+import { tracks as catalogTracks } from "@/data/tracks";
+import { extractYouTubeId } from "@/lib/youtube";
 import { describe, expect, it } from "vitest";
 import {
   filterTracksByCategory,
@@ -237,5 +240,45 @@ describe("filterTracksByCategory", () => {
         (t) => t.id
       )
     ).toEqual(["rakaan", "usa-boiz"]);
+  });
+});
+
+describe("catalog data integrity", () => {
+  it("gives every catalog track a unique id and a unique valid YouTube video id", () => {
+    const ids = new Set<string>();
+    const videoIds = new Set<string>();
+
+    expect(catalogTracks).toHaveLength(37);
+
+    for (const track of catalogTracks) {
+      expect(ids.has(track.id)).toBe(false);
+      ids.add(track.id);
+
+      const videoId = extractYouTubeId(track.youtubeUrl);
+      expect(videoId).not.toBeNull();
+      expect(videoIds.has(videoId!)).toBe(false);
+      videoIds.add(videoId!);
+    }
+  });
+
+  it("links every track projectTitle to an existing release in artistReleases", () => {
+    const validProjects = new Set(artistReleases.map((p) => p.title));
+
+    for (const track of catalogTracks) {
+      if (track.projectTitle) {
+        expect(validProjects.has(track.projectTitle)).toBe(true);
+      }
+    }
+  });
+
+  it("ensures every album, EP, or mixtape card has at least one playable track", () => {
+    for (const project of artistReleases) {
+      const matches = filterTracksByCategory(
+        catalogTracks,
+        "project",
+        project.title
+      );
+      expect(matches.length).toBeGreaterThan(0);
+    }
   });
 });
