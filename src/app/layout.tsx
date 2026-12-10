@@ -7,7 +7,8 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, UnifrakturMaguntia } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import { artistProfile } from "@/data/artist";
+import { artistProfile, artistReleases } from "@/data/artist";
+import { tracks } from "@/data/tracks";
 import "./globals.css";
 
 const unifraktur = UnifrakturMaguntia({
@@ -64,7 +65,11 @@ export default function RootLayout({
           className="film-grain pointer-events-none fixed inset-0 z-50 opacity-[0.035]"
         />
 
-        <Navbar artistName={artistProfile.name} streamUrl={spotifyUrl} />
+        <Navbar
+          artistName={artistProfile.name}
+          tracks={tracks}
+          projects={artistReleases}
+        />
 
         <main id="main-content" className="flex-1">
           {children}

@@ -1,15 +1,40 @@
-// Vitest unit test suite for real-time track search & category filtering
+// Vitest unit test suite for real-time track & album search
 // Source: https://vitest.dev/api/
+import { describe, expect, it } from "vitest";
 import { artistReleases } from "@/data/artist";
 import { tracks as catalogTracks } from "@/data/tracks";
-import { extractYouTubeId } from "@/lib/youtube";
-import { describe, expect, it } from "vitest";
 import {
   filterTracksByCategory,
   normalizeSearchText,
+  searchProjects,
   searchTracks,
 } from "@/lib/tracks";
-import type { Track } from "@/types/artist";
+import { extractYouTubeId } from "@/lib/youtube";
+import type { Project, Track } from "@/types/artist";
+
+const SAMPLE_PROJECTS: Project[] = [
+  {
+    id: "rayonix-ke-raag-vol-2",
+    title: "RayoNix Ke Raag, Vol. 2",
+    format: "ep",
+    releaseWindow: "2026",
+    description: "Northside Mafia Ent. · Prod. Rimi Maxx",
+  },
+  {
+    id: "usa-boiz",
+    title: "USA Boiz",
+    format: "ep",
+    releaseWindow: "2025",
+    description: "RayoNix Music",
+  },
+  {
+    id: "homeboyz",
+    title: "HOMEBOYZ",
+    format: "album",
+    releaseWindow: "2023",
+    description: "10 Tracks · Prod. Arkonic",
+  },
+];
 
 const SAMPLE_TRACKS: Track[] = [
   {
@@ -133,13 +158,12 @@ describe("searchTracks", () => {
     expect(result).not.toBe(SAMPLE_TRACKS);
   });
 
-  it("matches partial title prefixes in real time as the user types", () => {
-    expect(searchTracks(SAMPLE_TRACKS, "wis").map((t) => t.id)).toEqual([
-      "wishes",
-    ]);
+  it("matches partial song titles in real time without leaking producer matches", () => {
     expect(searchTracks(SAMPLE_TRACKS, "dem").map((t) => t.id)).toEqual([
       "demo",
-      "adb",
+    ]);
+    expect(searchTracks(SAMPLE_TRACKS, "wis").map((t) => t.id)).toEqual([
+      "wishes",
     ]);
   });
 
@@ -172,26 +196,35 @@ describe("searchTracks", () => {
     ]);
   });
 
-  it("matches tracks by producer name", () => {
-    const result = searchTracks(SAMPLE_TRACKS, "rimi");
-    expect(result.map((t) => t.id)).toEqual(["demo"]);
+  it("does NOT match tracks by producer name", () => {
+    expect(searchTracks(SAMPLE_TRACKS, "rimi")).toEqual([]);
+    expect(searchTracks(SAMPLE_TRACKS, "arkonic")).toEqual([]);
+    expect(searchTracks(SAMPLE_TRACKS, "dirty demon")).toEqual([]);
+    expect(searchTracks(SAMPLE_TRACKS, "trappy 808")).toEqual([]);
   });
 
-  it("matches tracks by release year", () => {
-    const result = searchTracks(SAMPLE_TRACKS, "2022");
-    expect(result.map((t) => t.id)).toEqual(["adb"]);
+  it("matches tracks by release year without falsely matching single digits against years", () => {
+    expect(searchTracks(SAMPLE_TRACKS, "2022").map((t) => t.id)).toEqual([
+      "adb",
+    ]);
+    expect(searchTracks(SAMPLE_TRACKS, "2026").map((t) => t.id)).toEqual([
+      "demo",
+      "most-wanted-double-bs",
+    ]);
+    // Single digit "2" should match "Vol. 2", NOT every 2020–2026 year
+    expect(searchTracks(SAMPLE_TRACKS, "2").map((t) => t.id)).toEqual(["demo"]);
   });
 
-  it("matches multi-word queries spanning different metadata fields", () => {
-    expect(
-      searchTracks(SAMPLE_TRACKS, "homeboyz arkonic").map((t) => t.id)
-    ).toEqual(["aansoo"]);
+  it("matches multi-word queries across title, album, featuring artist, and year", () => {
     expect(searchTracks(SAMPLE_TRACKS, "bhagat 2024").map((t) => t.id)).toEqual(
       ["7-city-saga"]
     );
+    expect(
+      searchTracks(SAMPLE_TRACKS, "homeboyz 2023").map((t) => t.id)
+    ).toEqual(["aansoo"]);
   });
 
-  it("ranks direct title matches ahead of project-only matches", () => {
+  it("ranks direct title matches ahead of album-only matches", () => {
     const result = searchTracks(SAMPLE_TRACKS, "usa");
     expect(result.map((t) => t.id)).toEqual(["usa-boiz", "rakaan"]);
   });
@@ -207,6 +240,23 @@ describe("searchTracks", () => {
       []
     );
     expect(searchTracks(SAMPLE_TRACKS, "a".repeat(5000))).toEqual([]);
+  });
+});
+
+describe("searchProjects", () => {
+  it("returns empty array when query is empty", () => {
+    expect(searchProjects(SAMPLE_PROJECTS, "   ")).toEqual([]);
+  });
+
+  it("matches albums, EPs, and mixtapes by title or release year only (not description/producer)", () => {
+    expect(searchProjects(SAMPLE_PROJECTS, "homeboyz").map((p) => p.id)).toEqual(
+      ["homeboyz"]
+    );
+    expect(searchProjects(SAMPLE_PROJECTS, "2025").map((p) => p.id)).toEqual([
+      "usa-boiz",
+    ]);
+    expect(searchProjects(SAMPLE_PROJECTS, "arkonic")).toEqual([]);
+    expect(searchProjects(SAMPLE_PROJECTS, "rimi")).toEqual([]);
   });
 });
 

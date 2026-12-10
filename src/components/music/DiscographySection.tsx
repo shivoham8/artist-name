@@ -1,10 +1,25 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowUpRight, Play } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  Disc3,
+  Play,
+  Search,
+  X,
+} from "lucide-react";
 import { TrackRow } from "@/components/music/TrackRow";
 import { YouTubeModal } from "@/components/music/YouTubeModal";
+import {
+  filterTracksByCategory,
+  MAX_SEARCH_QUERY_LENGTH,
+  searchProjects,
+  searchTracks,
+  type TrackCategoryFilter,
+} from "@/lib/tracks";
 import { extractYouTubeId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 import type { Project, Track } from "@/types/artist";
 
@@ -15,9 +30,7 @@ interface DiscographySectionProps {
   youtubeUrl: string;
 }
 
-type CategoryFilter = "all" | "single" | "project" | "feature";
-
-const FILTER_TABS: { id: CategoryFilter; label: string }[] = [
+const FILTER_TABS: { id: TrackCategoryFilter; label: string }[] = [
   { id: "all", label: "All Tracks" },
   { id: "single", label: "Singles" },
   { id: "project", label: "EP & Album" },
@@ -30,11 +43,15 @@ export function DiscographySection({
   spotifyUrl,
   youtubeUrl,
 }: DiscographySectionProps) {
-  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [category, setCategory] = useState<TrackCategoryFilter>("all");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
 
   const trackGridRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const hasSearch = searchQuery.trim().length > 0;
 
   const featuredTrack = tracks[0] ?? null;
   const featuredVideoId = featuredTrack
@@ -57,24 +74,57 @@ export function DiscographySection({
     return counts;
   }, [tracks]);
 
-  const selectedProjectObj = selectedProject
-    ? (projects.find((p) => p.title === selectedProject) ?? null)
-    : null;
+  const matchingProjects = useMemo(
+    () => (hasSearch ? searchProjects(projects, searchQuery) : []),
+    [projects, searchQuery, hasSearch],
+  );
 
   const filteredTracks = useMemo(() => {
-    return tracks.filter((track) => {
-      if (category === "single") return track.type === "single";
-      if (category === "feature") return track.type === "feature";
-      if (category === "project") {
-        const isProjectTrack =
-          track.type === "ep-track" || track.type === "album-track";
-        if (!isProjectTrack) return false;
-        if (selectedProject) return track.projectTitle === selectedProject;
-        return true;
-      }
-      return true;
-    });
-  }, [tracks, category, selectedProject]);
+    if (hasSearch) {
+      return searchTracks(tracks, searchQuery);
+    }
+    return filterTracksByCategory(tracks, category, selectedProject);
+  }, [tracks, category, selectedProject, searchQuery, hasSearch]);
+
+  // Listen for Navbar search actions (open an album or jump to all songs)
+  useEffect(() => {
+    const handleOpenProjectEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<{ projectTitle?: string }>;
+      const title = customEvent.detail?.projectTitle;
+      if (!title) return;
+
+      setSearchQuery("");
+      setCategory("project");
+      setSelectedProject(title);
+      trackGridRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    };
+
+    const handleShowAllSongsEvent = () => {
+      setSearchQuery("");
+      setCategory("all");
+      setSelectedProject(null);
+      trackGridRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    };
+
+    window.addEventListener("rayonix:open-project", handleOpenProjectEvent);
+    window.addEventListener("rayonix:show-all-songs", handleShowAllSongsEvent);
+    return () => {
+      window.removeEventListener(
+        "rayonix:open-project",
+        handleOpenProjectEvent,
+      );
+      window.removeEventListener(
+        "rayonix:show-all-songs",
+        handleShowAllSongsEvent,
+      );
+    };
+  }, []);
 
   const activeIndex = activeTrackId
     ? filteredTracks.findIndex((t) => t.id === activeTrackId)
@@ -92,14 +142,20 @@ export function DiscographySection({
     ? navigationList.findIndex((t) => t.id === activeTrack.id)
     : -1;
 
-  // Clicking an Album/EP/Mixtape opens it inside the "EP & Album" tab below
   const handleOpenProject = (projectTitle: string) => {
+    setSearchQuery("");
     setCategory("project");
     setSelectedProject(projectTitle);
     trackGridRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "start",
     });
+  };
+
+  const handleGoToAllSongs = () => {
+    setSearchQuery("");
+    setCategory("all");
+    setSelectedProject(null);
   };
 
   return (
@@ -233,7 +289,9 @@ export function DiscographySection({
               {projects.map((project) => {
                 const videoCount = projectTrackCounts.get(project.title) ?? 0;
                 const isSelected =
-                  category === "project" && selectedProject === project.title;
+                  !hasSearch &&
+                  category === "project" &&
+                  selectedProject === project.title;
                 const listenUrl = project.preSaveUrl ?? spotifyUrl;
 
                 return (
@@ -307,16 +365,16 @@ export function DiscographySection({
             </div>
           </div>
 
-          {/* 3. Tracks Filter Tabs & Grid */}
+          {/* 3. Tracks Filter Tabs, Live Search & Grid */}
           <div ref={trackGridRef} className="mt-12 scroll-mt-24">
-            <div className="flex flex-col justify-between gap-4 border-y border-border py-3.5 sm:flex-row sm:items-center">
+            <div className="flex flex-col justify-between gap-4 border-y border-border py-3.5 lg:flex-row lg:items-center">
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="tablist"
                 aria-label="Filter tracks"
               >
                 {FILTER_TABS.map((tab) => {
-                  const isActiveTab = category === tab.id;
+                  const isActiveTab = !hasSearch && category === tab.id;
                   return (
                     <button
                       key={tab.id}
@@ -324,6 +382,7 @@ export function DiscographySection({
                       role="tab"
                       aria-selected={isActiveTab}
                       onClick={() => {
+                        setSearchQuery("");
                         setCategory(tab.id);
                         if (tab.id !== "project") {
                           setSelectedProject(null);
@@ -341,14 +400,58 @@ export function DiscographySection({
                 })}
               </div>
 
-              <span className="text-xs font-medium text-muted tabular-nums">
-                {filteredTracks.length}{" "}
-                {filteredTracks.length === 1 ? "video" : "videos"}
-              </span>
+              {/* Inline live search bar + real-time count */}
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
+                <div
+                  role="search"
+                  className="relative flex w-full items-center sm:w-72 lg:w-80"
+                >
+                  <Search
+                    className="pointer-events-none absolute left-3 size-4 text-crimson"
+                    aria-hidden="true"
+                  />
+                  <label htmlFor="discography-song-search" className="sr-only">
+                    Search songs by title, album, featuring artist, or year
+                  </label>
+                  <input
+                    ref={searchInputRef}
+                    id="discography-song-search"
+                    type="search"
+                    value={searchQuery}
+                    maxLength={MAX_SEARCH_QUERY_LENGTH}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search songs..."
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="min-h-10 w-full rounded-lg border border-border bg-surface pr-10 pl-9 text-sm text-ink placeholder:text-muted transition-[border-color,background-color] duration-150 ease-out focus:border-crimson focus:bg-surface-elevated focus:outline-none"
+                  />
+                  {hasSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted transition-[color,transform] duration-150 ease-out hover:text-ink active:scale-[0.96]"
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <span
+                  aria-live="polite"
+                  className="shrink-0 text-xs font-medium text-muted tabular-nums"
+                >
+                  {filteredTracks.length}{" "}
+                  {filteredTracks.length === 1 ? "song" : "songs"}
+                </span>
+              </div>
             </div>
 
-            {/* Album sub-filter bar shown inside the "EP & Album" tab */}
-            {category === "project" && (
+            {/* Album sub-filter bar shown inside the "EP & Album" tab when not searching */}
+            {!hasSearch && category === "project" && (
               <div
                 aria-label="Filter by album or EP"
                 className="mt-4 flex flex-wrap items-center gap-2"
@@ -385,6 +488,40 @@ export function DiscographySection({
               </div>
             )}
 
+            {/* Matching Albums / EPs / Mixtapes surfaced during search */}
+            {hasSearch && matchingProjects.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2.5 font-display text-xs font-bold tracking-[0.16em] text-crimson uppercase">
+                  Matching Releases
+                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  {matchingProjects.map((project) => (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => handleOpenProject(project.title)}
+                      className="group inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface px-4 py-2 text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-crimson hover:bg-surface-elevated active:scale-[0.96]"
+                    >
+                      <Disc3
+                        className="size-4 text-crimson"
+                        aria-hidden="true"
+                      />
+                      <span className="font-display text-sm font-bold text-ink uppercase">
+                        {project.title}
+                      </span>
+                      <span className="text-xs text-muted uppercase tabular-nums">
+                        {project.format} &middot; {project.releaseWindow}
+                      </span>
+                      <ArrowRight
+                        className="size-3.5 text-muted transition-[color,transform] duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-crimson"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Video Grid */}
             {filteredTracks.length > 0 ? (
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -401,35 +538,26 @@ export function DiscographySection({
               <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center">
                 <div>
                   <p className="font-display text-xl font-bold text-ink uppercase">
-                    {selectedProjectObj?.title ?? "Audio Release"}
+                    {hasSearch
+                      ? `No songs matched "${searchQuery.trim()}"`
+                      : "No tracks found"}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    No official YouTube videos linked for this release yet.
-                    Stream the full audio on Spotify.
+                    Try searching by song title, album/EP name, featuring
+                    artist, or release year (e.g. 2023).
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={selectedProjectObj?.preSaveUrl ?? spotifyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-tactical btn-tactical-primary pr-5 pl-6"
-                  >
-                    <span className="relative z-10 flex items-center gap-1.5 font-display text-sm font-bold tracking-[0.14em] uppercase">
-                      <span>Listen on Spotify</span>
-                      <ArrowUpRight className="size-4" aria-hidden="true" />
-                    </span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(null)}
-                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-canvas px-4 font-display text-xs font-bold tracking-[0.14em] text-ink uppercase transition-[border-color] duration-150 ease-out hover:border-border-strong"
-                  >
-                    Show All EPs &amp; Albums
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleGoToAllSongs}
+                  className="btn-tactical btn-tactical-primary shrink-0 cursor-pointer pr-5 pl-6"
+                >
+                  <span className="relative z-10 flex items-center gap-1.5 font-display text-sm font-bold tracking-[0.14em] uppercase">
+                    <span>Go to All Songs</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </span>
+                </button>
               </div>
             )}
           </div>

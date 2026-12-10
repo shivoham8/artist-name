@@ -1,12 +1,13 @@
-// Pure, hardened real-time track search and category filtering helpers.
-// Unicode NFKD normalization reference:
+// Pure, hardened real-time track & album search helpers.
+// Matches ONLY song title, album/EP/mixtape title, featuring artist, and release year.
 // Source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize
-import type { Track } from "@/types/artist";
+import type { Project, Track } from "@/types/artist";
 
 export type TrackCategoryFilter = "all" | "single" | "project" | "feature";
 
 export const MAX_SEARCH_QUERY_LENGTH = 120;
 const MAX_SEARCH_TOKENS = 12;
+const YEAR_TOKEN_PATTERN = /^\d{3,4}$/;
 
 export function normalizeSearchText(value: string): string {
   return value
@@ -16,6 +17,10 @@ export function normalizeSearchText(value: string): string {
     .replace(/['’`.]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+function matchesYearToken(yearString: string, token: string): boolean {
+  return YEAR_TOKEN_PATTERN.test(token) && yearString.startsWith(token);
 }
 
 function scoreTrackMatch(
@@ -30,13 +35,14 @@ function scoreTrackMatch(
   const featuring = track.featuring?.length
     ? normalizeSearchText(track.featuring.join(" "))
     : "";
-  const producer = track.producer ? normalizeSearchText(track.producer) : "";
   const year = String(track.releaseYear);
 
-  const combined = `${title} ${project} ${featuring} ${producer} ${year}`;
+  const textFields = `${title} ${project} ${featuring}`;
 
   for (const token of tokens) {
-    if (!combined.includes(token)) {
+    const matchedText = textFields.includes(token);
+    const matchedYear = matchesYearToken(year, token);
+    if (!matchedText && !matchedYear) {
       return 0;
     }
   }
@@ -58,13 +64,6 @@ function scoreTrackMatch(
       tokens.some((token) => featuring.includes(token)))
   ) {
     return 25;
-  }
-  if (
-    producer &&
-    (producer.includes(normalizedQuery) ||
-      tokens.some((token) => producer.includes(token)))
-  ) {
-    return 15;
   }
   return 10;
 }
@@ -97,6 +96,33 @@ export function searchTracks(
 
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
   return scored.map((entry) => entry.track);
+}
+
+export function searchProjects(
+  projects: readonly Project[],
+  rawQuery: string
+): Project[] {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  const capped = trimmed.slice(0, MAX_SEARCH_QUERY_LENGTH);
+  const normalizedQuery = normalizeSearchText(capped);
+  if (!normalizedQuery) {
+    return [];
+  }
+
+  const tokens = normalizedQuery.split(" ").slice(0, MAX_SEARCH_TOKENS);
+
+  return projects.filter((project) => {
+    const title = normalizeSearchText(project.title);
+    const year = normalizeSearchText(project.releaseWindow);
+
+    return tokens.every(
+      (token) => title.includes(token) || matchesYearToken(year, token)
+    );
+  });
 }
 
 export function filterTracksByCategory(
